@@ -131,6 +131,7 @@ internal fun VoipRecordingSwitch(enabled: Boolean, onEnabledChange: (Boolean) ->
             label = stringResource(R.string.settings_voip_mic_label),
             description = stringResource(R.string.settings_voip_mic_description),
             checked = micOn,
+            infoExtra = stringResource(R.string.settings_voip_mic_hint),
             onCheckedChange = { on ->
                 micOn = on
                 prefs.setVoipMicModeEnabled(on)
@@ -143,7 +144,6 @@ internal fun VoipRecordingSwitch(enabled: Boolean, onEnabledChange: (Boolean) ->
                 }
             },
         )
-        if (micOn) SettingsExplanation(stringResource(R.string.settings_voip_mic_hint))
     }
     if (arming) {
         SettingsHint(stringResource(R.string.voip_recording_arming))
