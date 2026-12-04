@@ -265,12 +265,19 @@ open class RecorderServiceImpl(
             .onFailure { AppLogger.w(TAG, "disarmVoipCapture error: ${it.message}") }
     }
 
-    override fun startVoipRecording(codec: String?, bitRate: Int, outFd: ParcelFileDescriptor?): Boolean {
+    override fun startVoipRecording(codec: String?, bitRate: Int, outFd: ParcelFileDescriptor?): Boolean =
+        startVoip(codec, bitRate, outFd, micOnly = false)
+
+    /** Android 13 and older: microphone-only app-call recording. No policy needed (see VoipCaptureSession). */
+    override fun startVoipMicRecording(codec: String?, bitRate: Int, outFd: ParcelFileDescriptor?): Boolean =
+        startVoip(codec, bitRate, outFd, micOnly = true)
+
+    private fun startVoip(codec: String?, bitRate: Int, outFd: ParcelFileDescriptor?, micOnly: Boolean): Boolean {
         if (outFd == null || codec == null) {
             AppLogger.e(TAG, "startVoipRecording: null arg (codec=$codec fd=${outFd != null})")
             return false
         }
-        if (!VoipAudioPolicy.isArmed) {
+        if (!micOnly && !VoipAudioPolicy.isArmed) {
             // Arming now would not help this call: routing was fixed when its track was created.
             AppLogger.e(TAG, "startVoipRecording refused: policy was not armed before the call")
             runCatching { outFd.close() }
@@ -288,11 +295,11 @@ open class RecorderServiceImpl(
             runCatching { outFd.close() }
             return false
         }
-        AppLogger.i(TAG, "startVoipRecording codec=$codec bitRate=$bitRate")
+        AppLogger.i(TAG, "startVoipRecording codec=$codec bitRate=$bitRate micOnly=$micOnly")
         // Heavy setup off the binder thread, matching startRecording.
         workerHandler.post {
             val active = runCatching {
-                VoipCaptureSession(codecEnum, bitRate, outFd).also { it.start(); lastVoipSession = it }
+                VoipCaptureSession(codecEnum, bitRate, outFd, micOnly).also { it.start(); lastVoipSession = it }
             }.onFailure { AppLogger.e(TAG, "startVoipRecording failed: ${it.message}", it) }.getOrNull()
             if (active != null) {
                 session = active

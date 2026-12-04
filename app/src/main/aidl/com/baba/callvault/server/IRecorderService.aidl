@@ -317,4 +317,12 @@ interface IRecorderService {
      * Allow button does. Returns a [NetworkApproval] name. Appended: ids are positional.
      */
     String approveWirelessDebuggingNetwork(boolean alwaysAllow);
+
+    /**
+     * Android 13 and older: records an app call with the MICROPHONE only (no far-party capture, which
+     * those versions forbid to the shell). Works for speakerphone calls: the mic hears both sides.
+     * Same arguments as startVoipRecording, but does not need the audio policy to be armed.
+     * Appended last: transaction codes are positional.
+     */
+    boolean startVoipMicRecording(String codec, int bitRate, in ParcelFileDescriptor outFd);
 }

@@ -1119,4 +1119,7 @@
     <!-- ABP Call: строки форка, которых нет у upstream -->
     <string name="settings_fork_attribution_callvault" translatable="false">ABP Call is a FORK of CallVault, not affiliated with its authors</string>
     <string name="settings_fork_attribution_callvault_supporting" translatable="false">github.com/madkongo/CallVault</string>
+    <string name="settings_voip_mic_label">Record app calls with the microphone</string>
+    <string name="settings_voip_mic_description">This phone cannot capture the other person of a WhatsApp call. Instead the microphone is recorded: with speakerphone on, both of you are heard.</string>
+    <string name="settings_voip_mic_hint">Turn speakerphone on during the call. With the phone at your ear only your own voice is recorded.</string>
 </resources>

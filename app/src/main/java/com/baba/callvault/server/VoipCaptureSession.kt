@@ -56,6 +56,13 @@ internal class VoipCaptureSession(
     private val bitRate: Int,
     /** The daemon's received fd copy. The muxer writes through it; [stop] closes it after finalising. */
     private val outFd: ParcelFileDescriptor,
+    /**
+     * Android 13 and older: the shell may not capture the far party, so only the microphone is recorded.
+     * On speakerphone the mic hears both sides; with the phone at the ear only the user is heard. The far
+     * side is never opened, its feeder simply waits (as it does while suspended) and the file takes silence
+     * for it. [farPartyHeard] cannot be known here, so the caller must not read it as "one-sided".
+     */
+    private val micOnly: Boolean = false,
 ) : RecordingSession {
 
     private val stopRequested = AtomicBoolean(false)
@@ -114,14 +121,18 @@ internal class VoipCaptureSession(
     }
 
     private fun startInternal() {
-        val far = VoipAudioPolicy.createSink()
-            ?: throw IllegalStateException("VoIP far-party sink unavailable (policy not armed?)")
+        val far: AudioRecord? = if (micOnly) {
+            null
+        } else {
+            VoipAudioPolicy.createSink()
+                ?: throw IllegalStateException("VoIP far-party sink unavailable (policy not armed?)")
+        }
         farRecord = far
         // Audited like the near capture. This was missed when the ledger was added, so half of what a
         // VoIP call opens was invisible to it: stop() released `farAuditId` without anything ever
         // having opened it, and assertNoneLive could report "no capture left open" while the far
         // record was still held.
-        farAuditId = CaptureAudit.opened("VoIP far capture (policy submix)")
+        if (far != null) farAuditId = CaptureAudit.opened("VoIP far capture (policy submix)")
 
         val near = newNearRecord() ?: throw IllegalStateException("VoIP mic capture failed to initialise")
         nearRecord = near
@@ -149,12 +160,12 @@ internal class VoipCaptureSession(
 
         enc.start()
         startedNanos = System.nanoTime()
-        HostAudioRecord.start("VoIP far", far)
+        if (far != null) HostAudioRecord.start("VoIP far", far)
         HostAudioRecord.start("VoIP near", near)
         AppLogger.i(TAG, "VoIP capture started: codec=${codec.cliKey} rate=$SAMPLE_RATE bitRate=$bitRate")
         AppLogger.i(
             TAG,
-            "VoIP sync start: near buf=${near.bufferSizeInFrames} frames far buf=${far.bufferSizeInFrames} frames " +
+            "VoIP sync start: near buf=${near.bufferSizeInFrames} frames far buf=${far?.bufferSizeInFrames ?: "none (mic only)"} frames " +
                 "chunk=$CHUNK_FRAMES frames grace=${SlotPairer.GRACE_NANOS / 1_000_000L}ms queue=$QUEUE_CHUNKS; " +
                 "sdk=${android.os.Build.VERSION.SDK_INT} ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}",
         )
@@ -239,8 +250,10 @@ internal class VoipCaptureSession(
         } else {
             // The submix first: it is the one that can fail for a reason worth logging distinctly —
             // the policy is unarmed — while the mic failing is almost always another app holding it.
-            val far = VoipAudioPolicy.createSink()
-            if (far == null) {
+            val far = if (micOnly) null else VoipAudioPolicy.createSink()
+            if (far == null && micOnly) {
+                AppLogger.i(TAG, "Mic-only capture: no far-party sink to re-open on resume")
+            } else if (far == null) {
                 AppLogger.w(TAG, "Could not re-open the far-party sink on resume; the rest of this call is near-side only")
             } else {
                 farRecord = far
@@ -605,7 +618,7 @@ internal class VoipCaptureSession(
         if (!stopRequested.compareAndSet(false, true)) return
         runCatching { muxThread?.join(STOP_JOIN_MS) }
         runCatching { farRecord?.stop() }
-        CaptureAudit.released(farAuditId, runCatching { farRecord?.release() }.exceptionOrNull())
+        if (farAuditId != 0 || !micOnly) CaptureAudit.released(farAuditId, runCatching { farRecord?.release() }.exceptionOrNull())
         runCatching { nearRecord?.stop() }
         CaptureAudit.released(nearAuditId, runCatching { nearRecord?.release() }.exceptionOrNull())
         farAuditId = 0; nearAuditId = 0

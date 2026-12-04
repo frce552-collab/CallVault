@@ -906,4 +906,7 @@
     <string name="transcribe_again_running">Повторная расшифровка… %1$d%%</string>
     <string name="transcribe_again_running_plain">Повторная расшифровка…</string>
     <string name="transcribe_again_waiting">Ожидание повторной расшифровки…</string>
+    <string name="settings_voip_mic_label">Записывать звонки в приложениях через микрофон</string>
+    <string name="settings_voip_mic_description">Этот телефон не может записать собеседника в звонке WhatsApp. Поэтому пишется микрофон: при включённой громкой связи слышно обоих.</string>
+    <string name="settings_voip_mic_hint">Во время звонка включайте громкую связь. Если телефон у уха, запишется только ваш голос.</string>
 </resources>

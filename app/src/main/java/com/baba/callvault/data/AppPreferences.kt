@@ -285,6 +285,7 @@ class AppPreferences(context: Context) {
         // the ring + encodes — so a recording SURVIVES the daemon being killed mid-call.
         const val HANDOFF_PERSIST_ENABLED = false
         const val VOIP_RECORDING_ENABLED = false
+        const val VOIP_MIC_MODE_ENABLED = false
         // True = start an app call's recording by itself, which is what VoIP recording has always
         // done. False = detect the call and offer a Record button instead. Only consulted when
         // VOIP_RECORDING_ENABLED is on.
@@ -410,6 +411,7 @@ class AppPreferences(context: Context) {
         WD_DISABLE_WHEN_IDLE("wd_disable_when_idle"),
         HANDOFF_PERSIST_ENABLED("handoff_persist_enabled"),
         VOIP_RECORDING_ENABLED("voip_recording_enabled"),
+        VOIP_MIC_MODE_ENABLED("voip_mic_mode_enabled"),
         VOIP_AUTO_START("voip_auto_start"),
         
         // --- Automation ---
@@ -788,6 +790,14 @@ class AppPreferences(context: Context) {
      */
     fun isVoipRecordingEnabled() = getBoolean(Key.VOIP_RECORDING_ENABLED, DefaultsValue.VOIP_RECORDING_ENABLED)
     fun setVoipRecordingEnabled(enabled: Boolean) = setBoolean(Key.VOIP_RECORDING_ENABLED, enabled)
+
+    /**
+     * Android 13 and older: record app calls (WhatsApp...) with the microphone, for speakerphone calls.
+     * Only meaningful where [ModeCapability.VOIP_RECORDING] is unavailable; turning it on also turns the
+     * VoIP detection on ([setVoipRecordingEnabled]) so the call detector runs.
+     */
+    fun isVoipMicModeEnabled() = getBoolean(Key.VOIP_MIC_MODE_ENABLED, DefaultsValue.VOIP_MIC_MODE_ENABLED)
+    fun setVoipMicModeEnabled(enabled: Boolean) = setBoolean(Key.VOIP_MIC_MODE_ENABLED, enabled)
 
     /**
      * Whether a detected app call starts recording by itself (true, the long-standing behaviour) or

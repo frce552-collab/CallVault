@@ -17,6 +17,7 @@ import android.os.Build
 import androidx.documentfile.provider.DocumentFile
 import com.baba.callvault.R
 import com.baba.callvault.data.AppPreferences
+import com.baba.callvault.data.ModeCapability
 import com.baba.callvault.data.health.CallOutcome
 import com.baba.callvault.data.health.CallOutcomes
 import com.baba.callvault.data.health.Prerequisite
@@ -89,6 +90,9 @@ object VoipRecordingCoordinator {
     private const val ROUTING_LINES_PER_LOG_LINE = 25
 
     @Volatile private var recording = false
+
+    /** The call in flight is being recorded from the microphone only (Android 13 and older opt-in). */
+    @Volatile private var micOnlyCall = false
 
     /** True while a VoIP recording is running, so the UI can say so. */
     val isRecording: Boolean get() = recording
@@ -193,8 +197,13 @@ object VoipRecordingCoordinator {
             return
         }
 
+        // Android 13 and older cannot capture the far party; with the user's opt-in the call is recorded from
+        // the microphone instead (speakerphone: both sides). Never chosen where the full capture exists.
+        micOnlyCall = prefs.isVoipMicModeEnabled() &&
+            !ModeCapability.VOIP_RECORDING.isAvailableOn(android.os.Build.VERSION.SDK_INT)
         val started = runCatching {
-            service.startVoipRecording(codec.cliKey, bitRate, saf.descriptor)
+            if (micOnlyCall) service.startVoipMicRecording(codec.cliKey, bitRate, saf.descriptor)
+            else service.startVoipRecording(codec.cliKey, bitRate, saf.descriptor)
         }.onFailure { AppLogger.e(TAG, "startVoipRecording threw: ${it.message}", it) }.getOrDefault(false)
 
         if (!started) {
@@ -711,7 +720,9 @@ object VoipRecordingCoordinator {
         // A recording where the far party was never audible is one-sided. Say so now rather than let it
         // be discovered weeks later — the app may have opted out of capture, or this OEM build may not
         // attach calls to our mix; from here the two are indistinguishable.
-        val farHeard = runCatching { RecorderConnection.service?.voipFarPartyHeard() ?: true }
+        // A microphone-only recording cannot tell whether the far party was heard (it is not captured separately),
+        // so it is not judged one-sided.
+        val farHeard = micOnlyCall || runCatching { RecorderConnection.service?.voipFarPartyHeard() ?: true }
             .getOrDefault(true)   // no service, or an error: assume fine; never cry wolf
         // A capture that never started wrote nothing, and "the far party was not heard" is then trivially
         // true — which used to blame the other app ("it blocks capture") for our own failure to open the

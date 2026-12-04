@@ -123,6 +123,28 @@ internal fun VoipRecordingSwitch(enabled: Boolean, onEnabledChange: (Boolean) ->
         },
         infoExtra = if (enabled && !arming && !unavailable) stringResource(R.string.voip_recording_names_hint) else null,
     )
+    // Android 13 and older cannot capture the other party of an app call at all. Offer the microphone instead:
+    // on speakerphone it hears both sides, at the ear only the user. Opt-in, and honest about both.
+    if (!supported) {
+        var micOn by remember { mutableStateOf(prefs.isVoipMicModeEnabled()) }
+        SettingsToggleRow(
+            label = stringResource(R.string.settings_voip_mic_label),
+            description = stringResource(R.string.settings_voip_mic_description),
+            checked = micOn,
+            onCheckedChange = { on ->
+                micOn = on
+                prefs.setVoipMicModeEnabled(on)
+                // The call detector runs only while VoIP recording is on, so this turns it on too.
+                prefs.setVoipRecordingEnabled(on)
+                onEnabledChange(on)
+                scope.launch {
+                    withContext(Dispatchers.IO) { runCatching { VoipCaptureController.sync(context) } }
+                    runCatching { DaemonKeepAliveService.start(context) }
+                }
+            },
+        )
+        if (micOn) SettingsExplanation(stringResource(R.string.settings_voip_mic_hint))
+    }
     if (arming) {
         SettingsHint(stringResource(R.string.voip_recording_arming))
     } else if (unavailable) {
