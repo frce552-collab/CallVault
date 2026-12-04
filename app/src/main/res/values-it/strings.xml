@@ -902,4 +902,7 @@
     <string name="transcribe_again_running">Nuova trascrizione… %1$d%%</string>
     <string name="transcribe_again_running_plain">Nuova trascrizione…</string>
     <string name="transcribe_again_waiting">In attesa della nuova trascrizione…</string>
+    <string name="settings_voip_mic_label">Registra le chiamate delle app con il microfono</string>
+    <string name="settings_voip_mic_description">Questo telefono non può registrare l\'altra persona in una chiamata WhatsApp. Viene quindi registrato il microfono: con il vivavoce attivo si sentono entrambi.</string>
+    <string name="settings_voip_mic_hint">Attiva il vivavoce durante la chiamata. Con il telefono all\'orecchio viene registrata solo la tua voce.</string>
 </resources>

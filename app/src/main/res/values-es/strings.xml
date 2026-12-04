@@ -902,4 +902,7 @@
     <string name="transcribe_again_running">Transcribiendo de nuevo… %1$d %%</string>
     <string name="transcribe_again_running_plain">Transcribiendo de nuevo…</string>
     <string name="transcribe_again_waiting">Esperando para transcribir de nuevo…</string>
+    <string name="settings_voip_mic_label">Grabar llamadas de apps con el micrófono</string>
+    <string name="settings_voip_mic_description">Este teléfono no puede grabar a la otra persona en una llamada de WhatsApp. Por eso se graba el micrófono: con el altavoz activado se oye a los dos.</string>
+    <string name="settings_voip_mic_hint">Activa el altavoz durante la llamada. Con el teléfono en la oreja solo se graba tu voz.</string>
 </resources>

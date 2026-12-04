@@ -900,4 +900,7 @@
     <string name="transcribe_again_running">正在重新转写… %1$d%%</string>
     <string name="transcribe_again_running_plain">正在重新转写…</string>
     <string name="transcribe_again_waiting">等待重新转写…</string>
+    <string name="settings_voip_mic_label">用麦克风录制应用通话</string>
+    <string name="settings_voip_mic_description">这台手机无法录制 WhatsApp 通话中的对方。因此改为录制麦克风：打开免提后，双方都能录到。</string>
+    <string name="settings_voip_mic_hint">通话时请打开免提。如果手机贴在耳边，只会录到你自己的声音。</string>
 </resources>

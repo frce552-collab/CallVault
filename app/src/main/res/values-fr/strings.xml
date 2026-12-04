@@ -902,4 +902,7 @@
     <string name="transcribe_again_running">Nouvelle transcription… %1$d %%</string>
     <string name="transcribe_again_running_plain">Nouvelle transcription…</string>
     <string name="transcribe_again_waiting">En attente d\'une nouvelle transcription…</string>
+    <string name="settings_voip_mic_label">Enregistrer les appels d\'applis avec le micro</string>
+    <string name="settings_voip_mic_description">Ce téléphone ne peut pas enregistrer votre interlocuteur lors d\'un appel WhatsApp. Le micro est donc enregistré : avec le haut-parleur activé, on entend les deux personnes.</string>
+    <string name="settings_voip_mic_hint">Activez le haut-parleur pendant l\'appel. Avec le téléphone à l\'oreille, seule votre voix est enregistrée.</string>
 </resources>

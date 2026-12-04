@@ -905,4 +905,7 @@
     <string name="transcribe_again_running">Transcrevendo de novo… %1$d%%</string>
     <string name="transcribe_again_running_plain">Transcrevendo de novo…</string>
     <string name="transcribe_again_waiting">Aguardando para transcrever de novo…</string>
+    <string name="settings_voip_mic_label">Gravar chamadas de apps com o microfone</string>
+    <string name="settings_voip_mic_description">Este telefone não consegue gravar a outra pessoa em uma chamada do WhatsApp. Por isso o microfone é gravado: com o viva-voz ligado, os dois são ouvidos.</string>
+    <string name="settings_voip_mic_hint">Ative o viva-voz durante a chamada. Com o telefone no ouvido, só a sua voz é gravada.</string>
 </resources>

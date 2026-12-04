@@ -995,4 +995,7 @@
     <string name="transcribe_again_running">در حال رونویسی دوباره… %1$d%%</string>
     <string name="transcribe_again_running_plain">در حال رونویسی دوباره…</string>
     <string name="transcribe_again_waiting">در انتظار رونویسی دوباره…</string>
+    <string name="settings_voip_mic_label">ضبط تماس‌های برنامه‌ها با میکروفون</string>
+    <string name="settings_voip_mic_description">این گوشی نمی‌تواند طرف مقابل تماس WhatsApp را ضبط کند. به همین دلیل میکروفون ضبط می‌شود: با روشن بودن بلندگو هر دو شنیده می‌شوند.</string>
+    <string name="settings_voip_mic_hint">در طول تماس بلندگو را روشن کنید. اگر گوشی کنار گوش باشد فقط صدای خودتان ضبط می‌شود.</string>
 </resources>

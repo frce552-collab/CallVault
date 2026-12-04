@@ -921,4 +921,7 @@
     <string name="transcribe_again_running">আবার ট্রান্সক্রাইব হচ্ছে… %1$d%%</string>
     <string name="transcribe_again_running_plain">আবার ট্রান্সক্রাইব হচ্ছে…</string>
     <string name="transcribe_again_waiting">আবার ট্রান্সক্রাইবের অপেক্ষায়…</string>
+    <string name="settings_voip_mic_label">মাইক্রোফোন দিয়ে অ্যাপ কল রেকর্ড করুন</string>
+    <string name="settings_voip_mic_description">এই ফোন WhatsApp কলের অপর পক্ষকে রেকর্ড করতে পারে না। তাই মাইক্রোফোন রেকর্ড হয়: স্পিকার চালু থাকলে দুজনকেই শোনা যায়।</string>
+    <string name="settings_voip_mic_hint">কলের সময় স্পিকার চালু করুন। ফোন কানের কাছে থাকলে শুধু আপনার কণ্ঠ রেকর্ড হবে।</string>
 </resources>

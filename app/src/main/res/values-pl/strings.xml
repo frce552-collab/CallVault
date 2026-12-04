@@ -906,4 +906,7 @@
     <string name="transcribe_again_running">Ponowna transkrypcja… %1$d%%</string>
     <string name="transcribe_again_running_plain">Ponowna transkrypcja…</string>
     <string name="transcribe_again_waiting">Oczekiwanie na ponowną transkrypcję…</string>
+    <string name="settings_voip_mic_label">Nagrywaj rozmowy z aplikacji przez mikrofon</string>
+    <string name="settings_voip_mic_description">Ten telefon nie może nagrać rozmówcy w rozmowie WhatsApp. Dlatego nagrywany jest mikrofon: przy włączonym głośniku słychać obie strony.</string>
+    <string name="settings_voip_mic_hint">Włącz głośnik podczas rozmowy. Gdy telefon jest przy uchu, nagra się tylko Twój głos.</string>
 </resources>

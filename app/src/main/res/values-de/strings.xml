@@ -902,4 +902,7 @@
     <string name="transcribe_again_running">Wird erneut transkribiert … %1$d %%</string>
     <string name="transcribe_again_running_plain">Wird erneut transkribiert …</string>
     <string name="transcribe_again_waiting">Wartet auf erneute Transkription …</string>
+    <string name="settings_voip_mic_label">App-Anrufe über das Mikrofon aufnehmen</string>
+    <string name="settings_voip_mic_description">Dieses Telefon kann die Gegenseite eines WhatsApp-Anrufs nicht aufnehmen. Stattdessen wird das Mikrofon aufgenommen: Bei eingeschaltetem Lautsprecher sind beide zu hören.</string>
+    <string name="settings_voip_mic_hint">Schalten Sie während des Anrufs den Lautsprecher ein. Am Ohr wird nur Ihre eigene Stimme aufgenommen.</string>
 </resources>

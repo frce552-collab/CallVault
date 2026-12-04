@@ -902,4 +902,7 @@
     <string name="transcribe_again_running">Újra átírás… %1$d%%</string>
     <string name="transcribe_again_running_plain">Újra átírás…</string>
     <string name="transcribe_again_waiting">Várakozás az újra átírásra…</string>
+    <string name="settings_voip_mic_label">Alkalmazáshívások rögzítése mikrofonnal</string>
+    <string name="settings_voip_mic_description">Ez a telefon nem tudja rögzíteni a másik felet egy WhatsApp-hívásban. Ezért a mikrofon hangját rögzíti: bekapcsolt kihangosítóval mindkét fél hallható.</string>
+    <string name="settings_voip_mic_hint">Hívás közben kapcsolja be a kihangosítót. Ha a telefon a fülénél van, csak a saját hangja kerül rögzítésre.</string>
 </resources>

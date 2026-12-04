@@ -900,4 +900,7 @@
     <string name="transcribe_again_running">Đang chép lời lại… %1$d%%</string>
     <string name="transcribe_again_running_plain">Đang chép lời lại…</string>
     <string name="transcribe_again_waiting">Đang chờ chép lời lại…</string>
+    <string name="settings_voip_mic_label">Ghi âm cuộc gọi ứng dụng bằng micrô</string>
+    <string name="settings_voip_mic_description">Điện thoại này không thể ghi âm người đối diện trong cuộc gọi WhatsApp. Vì vậy micrô được ghi âm: khi bật loa ngoài, nghe được cả hai bên.</string>
+    <string name="settings_voip_mic_hint">Hãy bật loa ngoài trong cuộc gọi. Nếu để điện thoại sát tai thì chỉ ghi được giọng của bạn.</string>
 </resources>

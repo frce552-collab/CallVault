@@ -940,4 +940,7 @@
     <string name="transcribe_again_running">جارٍ إعادة التفريغ… %1$d%%</string>
     <string name="transcribe_again_running_plain">جارٍ إعادة التفريغ…</string>
     <string name="transcribe_again_waiting">في انتظار إعادة التفريغ…</string>
+    <string name="settings_voip_mic_label">تسجيل مكالمات التطبيقات عبر الميكروفون</string>
+    <string name="settings_voip_mic_description">لا يستطيع هذا الهاتف تسجيل الطرف الآخر في مكالمة WhatsApp. لذلك يُسجَّل الميكروفون: مع تشغيل مكبّر الصوت يُسمع الطرفان.</string>
+    <string name="settings_voip_mic_hint">شغّل مكبّر الصوت أثناء المكالمة. وإذا كان الهاتف عند أذنك فسيُسجَّل صوتك فقط.</string>
 </resources>
