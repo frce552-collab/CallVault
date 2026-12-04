@@ -1057,6 +1057,6 @@
     <string name="transcribe_again_running_plain">Νέα απομαγνητοφώνηση…</string>
     <string name="transcribe_again_waiting">Αναμονή για νέα απομαγνητοφώνηση…</string>
     <string name="settings_voip_mic_label">Εγγραφή κλήσεων εφαρμογών μέσω μικροφώνου</string>
-    <string name="settings_voip_mic_description">Αυτό το τηλέφωνο δεν μπορεί να καταγράψει τον συνομιλητή σε κλήση WhatsApp. Γι\' αυτό καταγράφεται το μικρόφωνο: με ανοιχτή ανοιχτή ακρόαση ακούγονται και οι δύο.</string>
+    <string name="settings_voip_mic_description">Αυτό το τηλέφωνο δεν μπορεί να καταγράψει τον συνομιλητή σε κλήση WhatsApp. Γι\' αυτό καταγράφεται το μικρόφωνο: με ανοιχτή ακρόαση ακούγονται και οι δύο.</string>
     <string name="settings_voip_mic_hint">Ενεργοποιήστε την ανοιχτή ακρόαση κατά την κλήση. Με το τηλέφωνο στο αυτί καταγράφεται μόνο η δική σας φωνή.</string>
 </resources>
