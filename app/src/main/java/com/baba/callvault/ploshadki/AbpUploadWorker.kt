@@ -82,8 +82,8 @@ class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
         AbpStore.setDurationMs(applicationContext, name, format.durationMs)
         RecorderEvents.emit(applicationContext, name, RecorderEvents.UploadState.UPLOADING)
         val started = parsed.startedAtMillis ?: (System.currentTimeMillis() - format.durationMs)
-        // Only a call known to be incoming is skipped by the CRM; an unknown direction is sent as outgoing (the owner calls the restaurants).
-        val direction = if (parsed.direction == RecordingDirection.INCOMING) "incoming" else "outgoing"
+        // App (WhatsApp) calls have no reliable direction: sent as "unknown"; the CRM skips only "incoming" and acts only on a matching responsible card.
+        val direction = when (parsed.direction) { RecordingDirection.INCOMING -> "incoming"; RecordingDirection.OUTGOING -> "outgoing"; else -> "unknown" }
         val iso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US)
             .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(started))
         val sha = AbpCrypto.hex(AbpCrypto.sha256(bytes))
