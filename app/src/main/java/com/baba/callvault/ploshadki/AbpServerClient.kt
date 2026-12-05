@@ -98,7 +98,8 @@ class AbpServerClient(private val context: Context) {
     fun accessToken(conn: AbpStore.Connection, forceRefresh: Boolean = false): String {
         val t = AbpStore.tokens(context) ?: throw DeviceRevokedException()
         if (!forceRefresh && t.accessExpiresAtMs - System.currentTimeMillis() > 60_000L) return t.accessToken
-        val url = "${conn.server}/oauth/token"
+        // CRM direct mode: the CRM proxy intercepts /oauth/*, so its device token endpoint lives under /api/.
+        val url = conn.server + if (conn.enrollmentRef.startsWith("crm-")) "/api/v1/worker-auth/token" else "/oauth/token"
         val form = FormBody.Builder()
             .add("grant_type", "refresh_token")
             .add("client_id", "android-worker")
