@@ -65,7 +65,55 @@ class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
         }
     }
 
+    /**
+     * CRM direct mode: the call goes straight to the CRM (no Drive, no capture API) in one request. The CRM marks the
+     * restaurant card (reached / no answer by duration) and may analyse the conversation. A repeat is safe (idempotent by call id).
+     */
+    private suspend fun uploadDirect(conn: AbpStore.Connection, uri: Uri, name: String, mime: String?): Result {
+        val bytes = applicationContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: throw java.io.FileNotFoundException(name)
+        if (bytes.isEmpty()) return done(name, false, "пустой файл", RecorderEvents.ErrorCode.EMPTY_FILE)
+        if (bytes.size > MAX_DIRECT_BYTES) return done(name, false, "запись больше 24 МБ", RecorderEvents.ErrorCode.SERVER_REFUSED)
+        val parsed = RecordingsRepository.parseName(name)
+        val isVoip = RecorderEvents.channelOf(name) == RecorderEvents.Channel.WA_BUSINESS
+        val digits = (if (isVoip) parsed.contactName else parsed.number).orEmpty().filter { it.isDigit() }
+        if (digits.length < 10) return done(name, false, "в имени записи нет номера собеседника", RecorderEvents.ErrorCode.SERVER_REFUSED)
+        val format = probe(uri, name)
+        AbpStore.setDurationMs(applicationContext, name, format.durationMs)
+        RecorderEvents.emit(applicationContext, name, RecorderEvents.UploadState.UPLOADING)
+        val started = parsed.startedAtMillis ?: (System.currentTimeMillis() - format.durationMs)
+        // Only a call known to be incoming is skipped by the CRM; an unknown direction is sent as outgoing (the owner calls the restaurants).
+        val direction = if (parsed.direction == RecordingDirection.INCOMING) "incoming" else "outgoing"
+        val iso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US)
+            .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(started))
+        val sha = AbpCrypto.hex(AbpCrypto.sha256(bytes))
+        val headers = mapOf(
+            "X-Abp-Call-Id" to "p-" + sha.take(24),
+            "X-Abp-Number" to "+$digits",
+            "X-Abp-Direction" to direction,
+            "X-Abp-Channel" to if (isVoip) "WHATSAPP" else "GSM",
+            "X-Abp-Started-At" to iso,
+            "X-Abp-Duration-Ms" to format.durationMs.toString(),
+            "X-Abp-Mime" to audioMime(name, mime),
+        )
+        val r = AbpServerClient(applicationContext).postCrmCall(conn, headers, bytes)
+        return when {
+            r.code == 200 || r.code == 202 -> done(name, true, "принято CRM (${r.json().optString("outcome", "в обработке")})")
+            r.code == 429 || r.code >= 500 -> Result.retry()
+            else -> done(name, false, "CRM отказала: HTTP ${r.code} ${r.reason()}", RecorderEvents.ErrorCode.SERVER_REFUSED)
+        }
+    }
+
+    private fun audioMime(name: String, mime: String?): String {
+        val m = mime?.lowercase().orEmpty()
+        if (m.startsWith("audio/")) return m
+        return when (name.substringAfterLast('.', "").lowercase()) {
+            "m4a", "mp4" -> "audio/mp4"; "aac" -> "audio/aac"; "mp3" -> "audio/mpeg"; "wav" -> "audio/wav"; "amr" -> "audio/amr"; "3gp" -> "audio/3gpp"; else -> "audio/ogg"
+        }
+    }
+
     private suspend fun upload(conn: AbpStore.Connection, uri: Uri, name: String, mime: String?): Result {
+        if (conn.enrollmentRef.startsWith("crm-")) return uploadDirect(conn, uri, name, mime)
         val kind = CaptureReport.mediaKind(mime, name)
             ?: return done(name, false, "формат не поддерживается сервером ($mime)", RecorderEvents.ErrorCode.UNSUPPORTED_FORMAT)
         val bytes = applicationContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
@@ -244,6 +292,7 @@ class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
         const val KEY_MIME = "mime"
         private const val DEFAULT_CHUNK = 1024 * 1024
         private const val MAX_ATTEMPTS = 30
+        private const val MAX_DIRECT_BYTES = 24 * 1024 * 1024
 
         /** Queue [name] for sending. Any network (mobile data included); retried with backoff; one job per file. */
         fun enqueue(context: Context, uri: Uri, name: String, mime: String?) {

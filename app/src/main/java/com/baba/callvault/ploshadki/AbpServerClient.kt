@@ -144,7 +144,15 @@ class AbpServerClient(private val context: Context) {
     fun postTranscript(conn: AbpStore.Connection, body: String): HttpResult =
         authed(conn, "POST", "/air/capture/v1/transcripts", body.toRequestBody(JSON), emptyMap())
 
+    /**
+     * CRM direct mode (link made by the CRM, enrollmentRef "crm-…"): one request carries the call to the restaurant funnel.
+     * Metadata in headers, the recording bytes (may be empty for an unanswered call) as the body. Same DPoP device auth.
+     */
+    fun postCrmCall(conn: AbpStore.Connection, headers: Map<String, String>, audio: ByteArray): HttpResult =
+        authed(conn, "POST", "/api/v1/telephony/device/abp-call", audio.toRequestBody(OCTETS), headers)
+
     companion object {
+        private val OCTETS = "application/octet-stream".toMediaType()
         private val JSON = "application/json; charset=utf-8".toMediaType()
         private val OFFSET_OCTETS = "application/offset+octet-stream".toMediaType()
     }
