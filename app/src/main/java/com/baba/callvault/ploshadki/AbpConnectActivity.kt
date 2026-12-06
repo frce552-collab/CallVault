@@ -100,6 +100,8 @@ class AbpConnectActivity : AppCompatActivity() {
                                 AbpStore.disconnect(this@AbpConnectActivity)
                                 val deviceId = AbpServerClient(this@AbpConnectActivity).enroll(p)
                                 AbpStore.saveConnection(this@AbpConnectActivity, p, deviceId)
+                                // CRM direct mode (link from the CRM): WhatsApp calls on Android 13 can only be recorded through the microphone — switch it on, the owner asked for it.
+                                if (p.enrollmentRef.startsWith("crm-")) com.baba.callvault.data.AppPreferences(this@AbpConnectActivity).setVoipMicModeEnabled(true)
                                 AbpUploadWorker.flushPending(this@AbpConnectActivity)
                                 "Готово: телефон подключён к ${p.server}"
                             }.getOrElse { "Не удалось подключить: ${it.message ?: it.javaClass.simpleName}" }
