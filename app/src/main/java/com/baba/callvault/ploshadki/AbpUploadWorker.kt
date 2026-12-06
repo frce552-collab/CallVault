@@ -105,7 +105,7 @@ class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
         )
         val r = AbpServerClient(applicationContext).postCrmCall(conn, headers, bytes)
         return when {
-            (r.code == 200 || r.code == 202) && r.json().optString("reason") == "NO_NUMBER" -> { done(name, true, "принято CRM, но номера собеседника нет — привязать к карточке нечем") }
+            (r.code == 200 || r.code == 202) && r.json().optString("reason") == "NO_NUMBER" -> { if (r.json().optBoolean("unidentified")) AbpStore.setFlag(applicationContext, "crmSent2:$name"); done(name, true, "принято CRM, но номера собеседника нет — привязать к карточке нечем") }
             r.code == 200 || r.code == 202 -> { AbpStore.setFlag(applicationContext, "crmSent2:$name"); done(name, true, "принято CRM (${r.json().optString("outcome", "в обработке")})") }
             r.code == 429 || r.code >= 500 -> Result.retry()
             else -> done(name, false, "CRM отказала: HTTP ${r.code} ${r.reason()}", RecorderEvents.ErrorCode.SERVER_REFUSED)
