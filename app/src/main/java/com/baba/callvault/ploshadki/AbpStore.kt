@@ -100,6 +100,22 @@ object AbpStore {
             .apply()
     }
 
+    /**
+     * CRM direct mode: once per connection, switch on the app-call detector and the microphone mode (Android 13 cannot record the far
+     * side of WhatsApp). Done once, so a later choice of the owner in Settings is kept. Returns true when it changed something.
+     */
+    fun ensureCrmVoipOn(context: Context): Boolean {
+        val c = connection(context) ?: return false
+        if (!c.enrollmentRef.startsWith("crm-")) return false
+        val sp = prefs(context)
+        if (sp.getString("crmVoipOnFor", null) == c.deviceId) return false
+        val a = com.baba.callvault.data.AppPreferences(context)
+        a.setVoipMicModeEnabled(true)
+        a.setVoipRecordingEnabled(true)
+        sp.edit().putString("crmVoipOnFor", c.deviceId).apply()
+        return true
+    }
+
     fun connection(context: Context): Connection? {
         val sp = prefs(context)
         val server = sp.getString("server", null) ?: return null

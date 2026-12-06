@@ -594,6 +594,8 @@ class DaemonKeepAliveService : Service() {
         // VoIP detection lives here rather than in its own component: this service is already a
         // permanent foreground presence, so watching for VoIP calls costs no extra process and no
         // second notification, and VoIP gets exactly the same lifetime as carrier recording.
+        // CRM direct mode: the detector must be on (once per connection); see AbpStore.ensureCrmVoipOn.
+        runCatching { com.baba.callvault.ploshadki.AbpStore.ensureCrmVoipOn(applicationContext) }
         voipDetector.sync()
 
         // Kick the watchdog now (first tick warms the daemon immediately if it's cold).
