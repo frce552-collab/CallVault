@@ -96,6 +96,10 @@ class AbpConnectActivity : AppCompatActivity() {
                         message = withContext(Dispatchers.IO) {
                             runCatching {
                                 val p = AbpStore.parseLink(link)
+                                // The same link pressed again (the code is single-use): keep the working connection, do not wipe it.
+                                if (AbpStore.connection(this@AbpConnectActivity)?.enrollmentRef == p.enrollmentRef) {
+                                    return@runCatching "Телефон уже подключён этой ссылкой"
+                                }
                                 // A new link replaces the old connection: fresh key, fresh device.
                                 AbpStore.disconnect(this@AbpConnectActivity)
                                 val deviceId = AbpServerClient(this@AbpConnectActivity).enroll(p)
