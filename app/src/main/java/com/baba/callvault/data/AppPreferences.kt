@@ -1105,6 +1105,8 @@ class AppPreferences(context: Context) {
             // The Android version counts too (backlog #1): a switch this phone can never honour — app calls
             // below Android 14 — is off, exactly like one the mode cannot honour.
             if (gated.capability.isAvailable(mode, sdk) || !gated.isOn()) return@forEach
+            // Microphone mode (Android 13): app-call detection stays on for it, it does not need the capture policy.
+            if (gated.capability == ModeCapability.VOIP_RECORDING && isVoipMicModeEnabled()) return@forEach
             gated.set(false)
             // Remember that WE turned this one off, so [restoreWhatModeCanDoAgain] can undo exactly
             // this and nothing else. Recorded per switch rather than per capability: VoIP recording and
