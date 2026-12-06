@@ -34,8 +34,9 @@ import java.util.concurrent.TimeUnit
 class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val uri = Uri.parse(inputData.getString(KEY_URI) ?: return@withContext Result.failure())
-        val name = inputData.getString(KEY_NAME) ?: return@withContext Result.failure()
+        val uri = Uri.parse(inputData.getString(KEY_URI) ?: return@withContext Result.failure().also { AppLogger.w(TAG, "work without a uri: failing") })
+        val name = inputData.getString(KEY_NAME) ?: return@withContext Result.failure().also { AppLogger.w(TAG, "work without a name: failing") }
+        AppLogger.i(TAG, "upload work starts (attempt ${runAttemptCount + 1}), connected=${AbpStore.connection(applicationContext) != null}, tokens=${AbpStore.tokens(applicationContext) != null}")
         val mime = inputData.getString(KEY_MIME)
         val conn = AbpStore.connection(applicationContext)
         if (conn == null) {
@@ -51,6 +52,7 @@ class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
                 if (result is Result.Success) AbpTranscriptWorker.enqueueIfTranscribed(applicationContext, name)
             }
         } catch (e: AbpServerClient.DeviceRevokedException) {
+            AppLogger.w(TAG, "the server refused this phone's credential (revoked or refresh refused): ${e.message}")
             AbpStore.recordResult(applicationContext, name, false, e.message ?: "устройство отключено", RecorderEvents.ErrorCode.DEVICE_REVOKED)
             AbpStore.addPending(applicationContext, uri.toString(), name, mime.orEmpty())
             AbpStore.setQueued(applicationContext, name, false)
