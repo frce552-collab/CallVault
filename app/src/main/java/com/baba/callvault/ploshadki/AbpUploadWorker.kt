@@ -79,7 +79,8 @@ class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
         var digits = (if (isVoip) parsed.contactName else parsed.number).orEmpty().filter { it.isDigit() }
         // A WhatsApp call shows the caller as the contact's NAME: take the number from the phone's contact of that name.
         if (digits.length < 10 && isVoip) digits = phoneOfContact(parsed.contactName).orEmpty()
-        if (digits.length < 10) return done(name, false, "у собеседника нет номера: нет в имени записи и в контактах телефона", RecorderEvents.ErrorCode.SERVER_REFUSED)
+        // No number found: the recording is still sent (the CRM answers NO_NUMBER explicitly), never dropped silently.
+        val hasNumber = digits.length >= 10
         val format = probe(uri, name)
         AbpStore.setDurationMs(applicationContext, name, format.durationMs)
         RecorderEvents.emit(applicationContext, name, RecorderEvents.UploadState.UPLOADING)
@@ -91,7 +92,7 @@ class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val sha = AbpCrypto.hex(AbpCrypto.sha256(bytes))
         val headers = mapOf(
             "X-Abp-Call-Id" to "p-" + sha.take(24),
-            "X-Abp-Number" to "+$digits",
+            "X-Abp-Number" to if (hasNumber) "+$digits" else "",
             "X-Abp-Direction" to direction,
             "X-Abp-Channel" to if (isVoip) "WHATSAPP" else "GSM",
             "X-Abp-Started-At" to iso,
@@ -100,7 +101,8 @@ class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
         )
         val r = AbpServerClient(applicationContext).postCrmCall(conn, headers, bytes)
         return when {
-            r.code == 200 || r.code == 202 -> done(name, true, "принято CRM (${r.json().optString("outcome", "в обработке")})")
+            (r.code == 200 || r.code == 202) && r.json().optString("reason") == "NO_NUMBER" -> { AbpStore.setFlag(applicationContext, "crmSent:$name"); done(name, true, "принято CRM, но номера собеседника нет — привязать к карточке нечем") }
+            r.code == 200 || r.code == 202 -> { AbpStore.setFlag(applicationContext, "crmSent:$name"); done(name, true, "принято CRM (${r.json().optString("outcome", "в обработке")})") }
             r.code == 429 || r.code >= 500 -> Result.retry()
             else -> done(name, false, "CRM отказала: HTTP ${r.code} ${r.reason()}", RecorderEvents.ErrorCode.SERVER_REFUSED)
         }
@@ -352,19 +354,15 @@ class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
         }
 
         /**
-         * CRM direct mode, once per build: recordings of the last 24 hours that were refused earlier (e.g. no number then) are sent again.
-         * Safe to repeat: the CRM call id is made from the recording's hash.
+         * CRM direct mode: every recording on the phone that the CRM has not accepted yet is sent (no age limit, no once-per-build rule).
+         * Already accepted ones are skipped by name; the CRM also deduplicates by the recording's hash.
          */
         suspend fun resendRecentForCrm(context: Context) {
             val c = AbpStore.connection(context) ?: return
             if (!c.enrollmentRef.startsWith("crm-")) return
-            val key = "crmResent:" + BuildConfig.VERSION_NAME
-            if (AbpStore.flag(context, key)) return
-            AbpStore.setFlag(context, key)
-            val since = System.currentTimeMillis() - 24L * 3600_000L
             val items = runCatching { RecordingsRepository.listRecordings(context) }.getOrDefault(emptyList())
             for (rec in items) {
-                if (rec.isImported || (rec.startedAtMillis ?: rec.lastModified) < since) continue
+                if (rec.isImported || AbpStore.flag(context, "crmSent:" + rec.displayName)) continue
                 val uri = rec.localUri ?: rec.driveUri ?: rec.uri
                 runCatching { enqueue(context, uri, rec.displayName, null) }
             }
