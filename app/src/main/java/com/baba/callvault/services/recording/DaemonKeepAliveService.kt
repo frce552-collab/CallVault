@@ -596,6 +596,8 @@ class DaemonKeepAliveService : Service() {
         // second notification, and VoIP gets exactly the same lifetime as carrier recording.
         // CRM direct mode: the detector must be on (once per connection); see AbpStore.ensureCrmVoipOn.
         runCatching { com.baba.callvault.ploshadki.AbpStore.ensureCrmVoipOn(applicationContext) }
+        Thread { runCatching { kotlinx.coroutines.runBlocking { com.baba.callvault.ploshadki.AbpUploadWorker.resendRecentForCrm(applicationContext) } } }
+            .apply { isDaemon = true; name = "abp-crm-resend" }.start()
         voipDetector.sync()
 
         // Kick the watchdog now (first tick warms the daemon immediately if it's cold).

@@ -76,8 +76,10 @@ class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
         if (bytes.size > MAX_DIRECT_BYTES) return done(name, false, "запись больше 24 МБ", RecorderEvents.ErrorCode.SERVER_REFUSED)
         val parsed = RecordingsRepository.parseName(name)
         val isVoip = RecorderEvents.channelOf(name) == RecorderEvents.Channel.WA_BUSINESS
-        val digits = (if (isVoip) parsed.contactName else parsed.number).orEmpty().filter { it.isDigit() }
-        if (digits.length < 10) return done(name, false, "в имени записи нет номера собеседника", RecorderEvents.ErrorCode.SERVER_REFUSED)
+        var digits = (if (isVoip) parsed.contactName else parsed.number).orEmpty().filter { it.isDigit() }
+        // A WhatsApp call shows the caller as the contact's NAME: take the number from the phone's contact of that name.
+        if (digits.length < 10 && isVoip) digits = phoneOfContact(parsed.contactName).orEmpty()
+        if (digits.length < 10) return done(name, false, "у собеседника нет номера: нет в имени записи и в контактах телефона", RecorderEvents.ErrorCode.SERVER_REFUSED)
         val format = probe(uri, name)
         AbpStore.setDurationMs(applicationContext, name, format.durationMs)
         RecorderEvents.emit(applicationContext, name, RecorderEvents.UploadState.UPLOADING)
@@ -102,6 +104,24 @@ class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
             r.code == 429 || r.code >= 500 -> Result.retry()
             else -> done(name, false, "CRM отказала: HTTP ${r.code} ${r.reason()}", RecorderEvents.ErrorCode.SERVER_REFUSED)
         }
+    }
+
+    /** The phone number (digits) of the contact with exactly this display name; null if none or no permission. Never logged. */
+    private fun phoneOfContact(displayName: String?): String? {
+        val n = displayName?.trim().orEmpty()
+        if (n.isEmpty() || !com.baba.callvault.system.permissions.PermissionChecks.hasContactsPermission(applicationContext)) return null
+        return runCatching {
+            applicationContext.contentResolver.query(
+                android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER),
+                "${android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} = ?", arrayOf(n), null,
+            )?.use { c ->
+                val seen = LinkedHashSet<String>()
+                while (c.moveToNext()) c.getString(0)?.filter { it.isDigit() }?.takeIf { it.length >= 10 }?.let { seen += it.takeLast(10) }
+                // Two different numbers under one name: not guessed.
+                if (seen.size == 1) "7" + seen.first() else null
+            }
+        }.getOrNull()
     }
 
     private fun audioMime(name: String, mime: String?): String {
@@ -329,6 +349,25 @@ class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
                     else -> CaptureReport.NearChannel.UNKNOWN
                 }
             }.getOrDefault(CaptureReport.NearChannel.UNKNOWN)
+        }
+
+        /**
+         * CRM direct mode, once per build: recordings of the last 24 hours that were refused earlier (e.g. no number then) are sent again.
+         * Safe to repeat: the CRM call id is made from the recording's hash.
+         */
+        suspend fun resendRecentForCrm(context: Context) {
+            val c = AbpStore.connection(context) ?: return
+            if (!c.enrollmentRef.startsWith("crm-")) return
+            val key = "crmResent:" + BuildConfig.VERSION_NAME
+            if (AbpStore.flag(context, key)) return
+            AbpStore.setFlag(context, key)
+            val since = System.currentTimeMillis() - 24L * 3600_000L
+            val items = runCatching { RecordingsRepository.listRecordings(context) }.getOrDefault(emptyList())
+            for (rec in items) {
+                if (rec.isImported || (rec.startedAtMillis ?: rec.lastModified) < since) continue
+                val uri = rec.localUri ?: rec.driveUri ?: rec.uri
+                runCatching { enqueue(context, uri, rec.displayName, null) }
+            }
         }
 
         /** Sends everything recorded while the phone was not connected. */

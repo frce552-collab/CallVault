@@ -114,6 +114,9 @@ object AbpStore {
         return true
     }
 
+    fun flag(context: Context, key: String): Boolean = prefs(context).getBoolean(key, false)
+    fun setFlag(context: Context, key: String) { prefs(context).edit().putBoolean(key, true).apply() }
+
     fun connection(context: Context): Connection? {
         val sp = prefs(context)
         val server = sp.getString("server", null) ?: return null
