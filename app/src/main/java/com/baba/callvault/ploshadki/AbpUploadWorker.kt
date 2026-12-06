@@ -100,11 +100,13 @@ class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
             "X-Abp-Started-At" to iso,
             "X-Abp-Duration-Ms" to format.durationMs.toString(),
             "X-Abp-Mime" to audioMime(name, mime),
+            // Name of the contact when the recording carries no number: the CRM files such a call as an unassigned card and the owner picks the restaurant.
+            "X-Abp-Contact" to if (!hasNumber && isVoip) java.net.URLEncoder.encode(parsed.contactName.orEmpty().take(120), "UTF-8").replace("+", "%20") else "",
         )
         val r = AbpServerClient(applicationContext).postCrmCall(conn, headers, bytes)
         return when {
-            (r.code == 200 || r.code == 202) && r.json().optString("reason") == "NO_NUMBER" -> { AbpStore.setFlag(applicationContext, "crmSent:$name"); done(name, true, "принято CRM, но номера собеседника нет — привязать к карточке нечем") }
-            r.code == 200 || r.code == 202 -> { AbpStore.setFlag(applicationContext, "crmSent:$name"); done(name, true, "принято CRM (${r.json().optString("outcome", "в обработке")})") }
+            (r.code == 200 || r.code == 202) && r.json().optString("reason") == "NO_NUMBER" -> { done(name, true, "принято CRM, но номера собеседника нет — привязать к карточке нечем") }
+            r.code == 200 || r.code == 202 -> { AbpStore.setFlag(applicationContext, "crmSent2:$name"); done(name, true, "принято CRM (${r.json().optString("outcome", "в обработке")})") }
             r.code == 429 || r.code >= 500 -> Result.retry()
             else -> done(name, false, "CRM отказала: HTTP ${r.code} ${r.reason()}", RecorderEvents.ErrorCode.SERVER_REFUSED)
         }
@@ -364,7 +366,7 @@ class AbpUploadWorker(context: Context, params: WorkerParameters) : CoroutineWor
             if (!c.enrollmentRef.startsWith("crm-")) return
             val items = runCatching { RecordingsRepository.listRecordings(context) }.getOrDefault(emptyList())
             for (rec in items) {
-                if (rec.isImported || AbpStore.flag(context, "crmSent:" + rec.displayName)) continue
+                if (rec.isImported || AbpStore.flag(context, "crmSent2:" + rec.displayName)) continue
                 val uri = rec.localUri ?: rec.driveUri ?: rec.uri
                 runCatching { enqueue(context, uri, rec.displayName, null) }
             }
