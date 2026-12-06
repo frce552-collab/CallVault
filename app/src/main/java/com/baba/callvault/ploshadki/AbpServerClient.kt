@@ -94,9 +94,19 @@ class AbpServerClient(private val context: Context) {
     }
 
     /** A valid access token, refreshed when it is about to expire. */
-    @Synchronized
     fun accessToken(conn: AbpStore.Connection, forceRefresh: Boolean = false): String {
-        val t = AbpStore.tokens(context) ?: throw DeviceRevokedException()
+        // One refresh at a time for the whole process (every worker has its own client instance): a refresh token is single-use,
+        // and parallel refreshes with the same one make the server revoke the device's whole session family.
+        val before = AbpStore.tokens(context)
+        synchronized(REFRESH_LOCK) {
+            val t = AbpStore.tokens(context) ?: throw DeviceRevokedException()
+            // Someone refreshed while we waited for the lock: use their fresh token instead of spending the old refresh token again.
+            if (forceRefresh && before != null && t.accessToken != before.accessToken && t.accessExpiresAtMs - System.currentTimeMillis() > 60_000L) return t.accessToken
+            return refreshLocked(conn, t, forceRefresh)
+        }
+    }
+
+    private fun refreshLocked(conn: AbpStore.Connection, t: AbpStore.Tokens, forceRefresh: Boolean): String {
         if (!forceRefresh && t.accessExpiresAtMs - System.currentTimeMillis() > 60_000L) return t.accessToken
         // CRM direct mode: the CRM proxy intercepts /oauth/*, so its device token endpoint lives under /api/.
         val url = conn.server + if (conn.enrollmentRef.startsWith("crm-")) "/api/v1/worker-auth/token" else "/oauth/token"
@@ -153,6 +163,7 @@ class AbpServerClient(private val context: Context) {
         authed(conn, "POST", "/api/v1/telephony/device/abp-call", audio.toRequestBody(OCTETS), headers)
 
     companion object {
+        private val REFRESH_LOCK = Any()
         private val OCTETS = "application/octet-stream".toMediaType()
         private val JSON = "application/json; charset=utf-8".toMediaType()
         private val OFFSET_OCTETS = "application/offset+octet-stream".toMediaType()
